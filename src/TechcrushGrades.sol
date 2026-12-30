@@ -15,6 +15,9 @@ import {TechcrushActors} from "./TechcrushActor.sol";
 contract TechcrushGrades is TechcrushActors {
 
     error StudentCreatedAlready();
+    error StudentNotFound();
+    error NoFunds();
+    error TransferFailed();
     // tutor can create a student 
     struct Student {
         string name;
@@ -64,8 +67,7 @@ contract TechcrushGrades is TechcrushActors {
     function recordStudentScores(
         string memory _name,
         address _studentAccount,
-        uint256 _score,
-        bool _hasPassed
+        uint256 _score
     ) public {
         // CHECK
         // it will check that only the tutor can record a student score. it will check this by allowing only the permitted address from the m_tutors mapping
@@ -82,6 +84,10 @@ contract TechcrushGrades is TechcrushActors {
         // if ( _score > 100) {
         //     revert wrongScore();
         // }
+        // a student must be created before being scored
+        if (!studentFiles[_studentAccount].studentCreated) {
+            revert StudentNotFound();
+        }
         // EFFECT
         // record the score of a student
         // we will update the Student struct, by putting the student score, student haspassed boolean.
@@ -89,17 +95,39 @@ contract TechcrushGrades is TechcrushActors {
             name: _name,
             student: _studentAccount,
             score: _score,
-            hasPassed: _hasPassed,
+            hasPassed: _score > 65, // true only if above 65
             studentCreated: true
         });
-        // assignment
-        // 1). add a logic that if the  student scored above 65%, change the hasPassed to true if not set to false
         // Interaction
     }
 
     // 3 assignment
     function viewGrade() public view returns(uint256 scores, bool hasPassed) {
+        // msg.sender means a student can only see their own grade
+        if (!studentFiles[msg.sender].studentCreated) {
+            revert StudentNotFound();
+        }
+        Student memory myFile = studentFiles[msg.sender];
+        return (myFile.score, myFile.hasPassed);
+    }
 
+    /// @notice NEW FUNCTION: the organisation withdraws the grading funds
+    function withdrawGradingFunds() public {
+        // Checks
+        if (msg.sender != techCrushORG) {
+            revert wrongOrgCaller();
+        }
+        uint256 amount = gradingFunds;
+        if (amount == 0) {
+            revert NoFunds();
+        }
+        // Effects
+        gradingFunds = 0;
+        // Interactions
+        (bool success, ) = payable(techCrushORG).call{value: amount}("");
+        if (!success) {
+            revert TransferFailed();
+        }
     }
 
     // also add anymore function into this project

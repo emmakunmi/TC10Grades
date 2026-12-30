@@ -12,7 +12,7 @@
 // recieive and fallback functions
 // funtion
 
-// SPDX-License-dentifier: MIT
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
 contract TechcrushActors {
@@ -28,6 +28,11 @@ contract TechcrushActors {
     address[] public arr_tutors;
     // if the tutors mapping is not returning true, we can fails some logics 
     mapping (address => bool) public m_tutors; 
+
+    // The account that deploys the contract becomes the organisation
+    constructor() {
+        techCrushORG = msg.sender;
+    }
 
     // CEI:(check, effect an interactions) IS A SECURITY PATTARN THAT IS USED FOR WRITING FUNCTION SOLIDITY
     // msg.sender:is the current account/address calling a function.
